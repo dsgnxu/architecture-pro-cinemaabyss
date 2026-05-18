@@ -1,0 +1,34 @@
+@startuml
+title CinemaAbyss To-Be. ER: Payments DB
+
+hide circle
+skinparam linetype ortho
+
+legend right
+  |= |
+  | Payments Service |
+  | user_id, subscription_id — без FK (другие БД) |
+  | Saga: subscription-created → payment |
+endlegend
+
+entity "payments" as payments {
+    * id : serial <<PK>>
+    --
+    * user_id : integer <<logical ref>>
+    subscription_id : integer <<logical ref>>
+    * amount : decimal(10,2)
+    * status : varchar(50) <<pending|completed|failed>>
+    payment_method : varchar(50)
+    transaction_id : varchar(255)
+    external_gateway_ref : varchar(255)
+    created_at : timestamptz (d)
+    updated_at : timestamptz (d)
+}
+
+note bottom of payments
+  **Choreography Saga**
+  Consumer: subscription-created
+  Publisher: payment-completed | payment-failed
+end note
+
+@enduml

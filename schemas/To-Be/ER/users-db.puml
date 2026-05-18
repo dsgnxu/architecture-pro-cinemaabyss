@@ -1,0 +1,30 @@
+@startuml
+title CinemaAbyss To-Be. ER: Users DB
+
+hide circle
+skinparam linetype ortho
+
+legend right
+  |= |
+  | Users Service |
+  | Таблица как в init.sql |
+  | user_id — логический ключ для других доменов |
+  | Без FK на payments / subscriptions |
+endlegend
+
+entity "users" as users {
+    * id : serial <<PK>>
+    --
+    * username : varchar(100) <<unique>>
+    * email : varchar(255) <<unique>>
+    password_hash : varchar(255)
+    created_at : timestamptz (d)
+    updated_at : timestamptz (d)
+}
+
+note bottom of users
+  Миграция из Legacy DB + ACL к monolith.
+  Событие: user-registered → Kafka.
+end note
+
+@enduml

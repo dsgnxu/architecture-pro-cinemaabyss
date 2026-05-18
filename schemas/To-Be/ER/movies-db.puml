@@ -1,0 +1,51 @@
+@startuml
+title CinemaAbyss To-Be. ER: Movies DB (CQRS)
+
+hide circle
+skinparam linetype ortho
+
+package "Write model" #E3F2FD {
+    entity "movies" as movies {
+        * id : serial <<PK>>
+        --
+        * title : varchar(255)
+        description : text
+        rating : decimal(3,1)
+        release_date : date
+        duration : integer
+        poster_url : varchar(255)
+        created_at : timestamptz (d)
+        updated_at : timestamptz (d)
+    }
+
+    entity "movie_genres" as movie_genres {
+        * movie_id : integer <<PK, FK>>
+        * genre : varchar(50) <<PK>>
+    }
+
+    movies ||--o{ movie_genres
+}
+
+package "Read model" #FFF9C4 {
+    entity "movie_catalog" as movie_catalog {
+        * movie_id : integer <<PK>>
+        --
+        * title : varchar(255)
+        description : text
+        rating : decimal(3,1)
+        genres : text[] 
+        poster_url : varchar(255)
+        synced_at : timestamptz (d)
+    }
+}
+
+movies ..> movie_catalog : "MovieCreated\nMovieUpdated\n(projection)"
+
+note as N1
+  **Command Handler** → write model
+  **Projection Consumer** → movie_catalog
+  L2: один контейнер Movies DB;
+  L3: write + read store.
+end note
+
+@enduml

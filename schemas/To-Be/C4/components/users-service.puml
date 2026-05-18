@@ -1,0 +1,39 @@
+@startuml
+!include <C4/C4_Component>
+title CinemaAbyss To-Be. L3 — Users Service
+
+AddElementTag("database", $bgColor="#E8F5E9", $fontColor="#000000", $borderColor="#2E7D32")
+AddElementTag("legacy", $bgColor="#ECEFF1", $fontColor="#000000", $borderColor="#607D8B")
+AddElementTag("event-bus", $bgColor="#FFF3E0", $fontColor="#000000", $borderColor="#EF6C00")
+
+Container_Ext(proxyService, "Proxy Service", "свой код", ":8000")
+Container_Ext(monolith, "Monolith (legacy)", "Go", ":8080 /api/users")
+ContainerDb(usersDb, "Users DB", "PostgreSQL", "users", $tags="database")
+ContainerQueue(kafka, "Kafka", "Apache Kafka", "user-events", $tags="event-bus")
+
+Container_Boundary(usersService, "Users Service") {
+    Component(httpRouter, "HTTP Router", "REST", "/api/users")
+    Component(userHandler, "User Handler", "REST", "GET|POST; GET ?id=")
+    Component(userRepository, "User Repository", "Go", "CRUD")
+    Component(legacyAcl, "Legacy ACL Adapter", "HTTP", "Anti-corruption → monolith")
+    Component(eventPublisher, "Event Publisher", "Kafka", "user-registered")
+}
+
+Rel(proxyService, httpRouter, "HTTP", "")
+Rel(httpRouter, userHandler, "", "In-process")
+Rel(userHandler, userRepository, "CRUD", "In-process")
+Rel(userHandler, legacyAcl, "миграция", "In-process")
+Rel(legacyAcl, monolith, "sync", "HTTP", $tags="legacy")
+Rel(userRepository, usersDb, "SQL", "")
+Rel(userHandler, eventPublisher, "регистрация", "In-process")
+Rel(eventPublisher, kafka, "user-registered", "Pub", $tags="event-bus")
+
+Lay_D(proxyService, httpRouter)
+Lay_D(httpRouter, userHandler)
+Lay_L(userHandler, legacyAcl)
+Lay_D(userHandler, userRepository)
+Lay_D(userRepository, usersDb)
+Lay_R(userHandler, eventPublisher)
+Lay_D(eventPublisher, kafka)
+
+@enduml

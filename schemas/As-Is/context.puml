@@ -1,0 +1,18 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title CinemaAbyss As-Is. Контекст системы
+
+Person(user, "Пользователь / клиент", "REST-клиент (Postman, curl)")
+
+System(monolith, "Monolith", "Go :8080 — users, movies, payments, subscriptions")
+System(moviesService, "Movies Service", "Go :8081 — movies (выделенная копия API фильмов)")
+
+SystemDb_Ext(postgres, "PostgreSQL", "БД cinemaabyss (src/database/init.sql)")
+
+Rel(user, monolith, "HTTP", ":8080")
+Rel(user, moviesService, "HTTP", ":8081")
+Rel(monolith, postgres, "SQL", "database/sql")
+Rel(moviesService, postgres, "SQL", "database/sql")
+
+@enduml

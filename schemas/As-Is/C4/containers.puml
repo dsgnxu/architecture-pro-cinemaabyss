@@ -1,0 +1,38 @@
+@startuml
+!include <C4/C4_Container>
+title CinemaAbyss As-Is. Диаграмма контейнеров
+
+LAYOUT_TOP_DOWN()
+
+AddElementTag("database", $bgColor="#E8F5E9", $fontColor="#000000", $borderColor="#2E7D32")
+
+Person(user, "Пользователь / клиент", "Postman, curl")
+
+System_Boundary(cinemaAbyss, "CinemaAbyss") {
+
+    Container(monolith, "Monolith", "Go / net/http", "src/monolith — :8080\n/api/users, /api/movies, /api/payments, /api/subscriptions, /health")
+
+    Container(moviesService, "Movies Service", "Go / net/http", "src/microservices/movies — :8081\n/api/movies, /api/movies/health")
+
+    ContainerDb(cinemaDb, "CinemaAbyss DB", "PostgreSQL 14", "src/database/init.sql", $tags="database")
+}
+
+Rel_D(user, monolith, "Прямой вызов", "HTTP :8080")
+Rel_D(user, moviesService, "Прямой вызов", "HTTP :8081")
+
+Rel_D(monolith, cinemaDb, "CRUD", "SQL")
+Rel_D(moviesService, cinemaDb, "movies, movie_genres", "SQL")
+
+Lay_D(user, monolith)
+Lay_R(user, moviesService)
+Lay_D(monolith, cinemaDb)
+Lay_D(moviesService, cinemaDb)
+
+note as N1
+  В репозитории **нет** кода:
+  src/microservices/proxy,
+  src/microservices/events.
+  Kafka в docker-compose — инфра для заданий, не As-Is.
+end note
+
+@enduml

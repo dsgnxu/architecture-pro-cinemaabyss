@@ -1,0 +1,51 @@
+@startuml
+title CinemaAbyss To-Be. ER: обзор доменных БД
+
+hide circle
+skinparam linetype ortho
+
+package "Legacy DB\n(cinemaabyss, переход)" #ECEFF1 {
+    entity "users" as l_users
+    entity "movies" as l_movies
+    entity "movie_genres" as l_genres
+    entity "payments" as l_payments
+    entity "subscriptions" as l_subs
+    entity "views" as l_views
+    entity "user_ratings" as l_ratings
+}
+
+package "Users DB" #E8F5E9 {
+    entity "users" as u_users
+}
+
+package "Movies DB (CQRS)" #E8F5E9 {
+    entity "movies" as m_movies
+    entity "movie_genres" as m_genres
+    entity "movie_catalog" as m_catalog
+}
+
+package "Payments DB" #E8F5E9 {
+    entity "payments" as p_payments
+}
+
+package "Subscriptions DB" #E8F5E9 {
+    entity "subscriptions" as s_subs
+}
+
+l_users ||--o{ l_payments
+l_users ||--o{ l_subs
+l_movies ||--o{ l_genres
+
+note as N1
+  **Между доменными БД нет FK** — только логические id
+  (user_id, subscription_id) и события Kafka.
+
+  Детали таблиц:
+  • legacy-db.puml (= As-Is init.sql)
+  • users-db.puml
+  • movies-db.puml
+  • payments-db.puml
+  • subscriptions-db.puml
+end note
+
+@enduml
