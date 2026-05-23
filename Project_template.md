@@ -275,8 +275,19 @@ cat .docker/config.json | base64
   Часть тестов с health-чек упадет, но создание событий отработает.
   Откройте логи event-service и сделайте скриншот обработки событий
 
+#### Скриншот Postman-тестов (npm run test:kubernetes)
+
+![Postman-тесты Kubernetes](docs/screenshots/postman-tests-kubernetes.png)
+
 #### Шаг 3
-Добавьте сюда скриншота вывода при вызове https://cinemaabyss.example.com/api/movies и  скриншот вывода event-service после вызова тестов.
+
+##### Скриншот вызова https://cinemaabyss.example.com/api/movies
+
+![Список фильмов через proxy](docs/screenshots/movies-api-kubernetes.png)
+
+##### Скриншот логов event-service после вызова тестов
+
+![Обработка событий в event-service](docs/screenshots/events-service-logs-kubernetes.png)
 
 
 ## Задание 4
