@@ -67,3 +67,13 @@ Return the namespace
 {{- define "cinemaabyss.namespace" -}}
 {{- default .Values.global.namespace .Release.Namespace }}
 {{- end }}
+
+{{/*
+Optional imagePullSecrets for private registries
+*/}}
+{{- define "cinemaabyss.imagePullSecrets" -}}
+{{- if .Values.imagePullSecrets.dockerconfigjson }}
+      imagePullSecrets:
+        - name: {{ .Values.imagePullSecrets.name | default "dockerconfigjson" }}
+{{- end }}
+{{- end }}
