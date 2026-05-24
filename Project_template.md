@@ -430,6 +430,10 @@ You can see 21 for the upstream_rq_pending_overflow value which means 21 calls s
 
 Приложите скриншот работы circuit breaker'а
 
+#### Скриншот работы Circuit Breaker
+
+![Статистика Fortio и срабатывание Circuit Breaker](docs/screenshots/circuit-breaker-fortio-stats.png)
+
 Удаляем все
 ```bash
 istioctl uninstall --purge
