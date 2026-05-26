@@ -51,8 +51,6 @@ spec:
           initialDelaySeconds: 30
           periodSeconds: 20
       restartPolicy: Always
-      imagePullSecrets:
-        - name: dockerconfigjson
 ---
 apiVersion: v1
 kind: Service

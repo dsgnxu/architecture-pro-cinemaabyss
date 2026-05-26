@@ -3,7 +3,7 @@ global:
   namespace: cinemaabyss
   domain: cinemaabyss.example.com
 
-# Image pull secrets (only needed for private GHCR packages)
+# Pull secret not used
 imagePullSecrets:
   name: dockerconfigjson
   dockerconfigjson: ""
