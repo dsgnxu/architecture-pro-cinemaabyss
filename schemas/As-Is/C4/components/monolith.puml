@@ -1,0 +1,42 @@
+@startuml
+!include <C4/C4_Component>
+title CinemaAbyss As-Is. Components: Monolith (src/monolith/main.go)
+
+AddElementTag("database", $bgColor="#E8F5E9", $fontColor="#000000", $borderColor="#2E7D32")
+
+Person(user, "Клиент", "HTTP :8080")
+ContainerDb(cinemaDb, "CinemaAbyss DB", "PostgreSQL", "cinemaabyss", $tags="database")
+
+Container_Boundary(monolith, "Monolith") {
+    Component(httpRouter, "HTTP Router", "net/http", "http.HandleFunc")
+
+    Component(healthHandler, "Health Handler", "REST", "GET /health")
+    Component(userHandler, "User Handler", "REST", "GET|POST /api/users; GET ?id=")
+    Component(movieHandler, "Movie Handler", "REST", "GET|POST /api/movies; жанры из movie_genres")
+    Component(paymentHandler, "Payment Handler", "REST", "GET|POST /api/payments; ?user_id= | ?id=")
+    Component(subscriptionHandler, "Subscription Handler", "REST", "GET|POST /api/subscriptions; ?user_id= | ?id=")
+
+    Component(dbConn, "DB Connection", "database/sql + lib/pq", "DB_CONNECTION_STRING, порт 8080")
+}
+
+Rel(user, httpRouter, "HTTP", "HTTP")
+Rel(httpRouter, healthHandler, "GET /health", "In-process")
+Rel(httpRouter, userHandler, "/api/users", "In-process")
+Rel(httpRouter, movieHandler, "/api/movies", "In-process")
+Rel(httpRouter, paymentHandler, "/api/payments", "In-process")
+Rel(httpRouter, subscriptionHandler, "/api/subscriptions", "In-process")
+
+Rel(userHandler, dbConn, "users", "In-process")
+Rel(movieHandler, dbConn, "movies, movie_genres", "In-process")
+Rel(paymentHandler, dbConn, "payments", "In-process")
+Rel(subscriptionHandler, dbConn, "subscriptions", "In-process")
+Rel(dbConn, cinemaDb, "SQL", "PostgreSQL")
+
+Lay_D(user, httpRouter)
+Lay_D(httpRouter, userHandler)
+Lay_R(userHandler, movieHandler)
+Lay_R(movieHandler, paymentHandler)
+Lay_D(userHandler, dbConn)
+Lay_D(dbConn, cinemaDb)
+
+@enduml

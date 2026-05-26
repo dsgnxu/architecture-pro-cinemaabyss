@@ -1,0 +1,30 @@
+@startuml
+!include <C4/C4_Component>
+title CinemaAbyss As-Is. Components: Movies Service (src/microservices/movies/main.go)
+
+AddElementTag("database", $bgColor="#E8F5E9", $fontColor="#000000", $borderColor="#2E7D32")
+
+Person(user, "Клиент", "HTTP :8081")
+ContainerDb(cinemaDb, "CinemaAbyss DB", "PostgreSQL", "Те же таблицы movies, movie_genres", $tags="database")
+
+Container_Boundary(moviesService, "Movies Service") {
+    Component(httpRouter, "HTTP Router", "net/http", "http.HandleFunc")
+
+    Component(healthHandler, "Health Handler", "REST", "GET /api/movies/health")
+    Component(movieHandler, "Movie Handler", "REST", "GET|POST /api/movies; GET ?id=; жанры из movie_genres")
+
+    Component(dbConn, "DB Connection", "database/sql + lib/pq", "DB_CONNECTION_STRING, порт 8081")
+}
+
+Rel(user, httpRouter, "HTTP", "HTTP")
+Rel(httpRouter, healthHandler, "GET /api/movies/health", "In-process")
+Rel(httpRouter, movieHandler, "/api/movies", "In-process")
+Rel(movieHandler, dbConn, "SELECT, INSERT movies + movie_genres", "In-process")
+Rel(dbConn, cinemaDb, "SQL", "PostgreSQL")
+
+Lay_D(user, httpRouter)
+Lay_D(httpRouter, movieHandler)
+Lay_D(movieHandler, dbConn)
+Lay_D(dbConn, cinemaDb)
+
+@enduml

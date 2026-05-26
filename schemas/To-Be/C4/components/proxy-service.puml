@@ -1,0 +1,53 @@
+@startuml
+!include <C4/C4_Component>
+title CinemaAbyss To-Be. L3 — Proxy Service (задание 2, свой код)
+
+AddElementTag("legacy", $bgColor="#ECEFF1", $fontColor="#000000", $borderColor="#607D8B")
+
+Person(user, "Клиент", "curl, Postman")
+Container_Ext(monolith, "Monolith", "Go", "MONOLITH_URL :8080")
+Container_Ext(moviesService, "Movies Service", "Go", "MOVIES_SERVICE_URL :8081")
+Container_Ext(eventsService, "Events Service", "Go", "EVENTS_SERVICE_URL :8082")
+Container_Ext(usersService, "Users Service", "Go", "To-Be: /api/users")
+Container_Ext(paymentsService, "Payments Service", "Go", "To-Be: /api/payments")
+Container_Ext(subscriptionsService, "Subscriptions Service", "Go", "To-Be: /api/subscriptions")
+
+Container_Boundary(proxyService, "Proxy Service\n./src/microservices/proxy") {
+    Component(httpServer, "HTTP Server", "Go net/http", "слушает :8000")
+    Component(healthHandler, "Health Handler", "REST", "GET /health")
+    Component(routeTable, "Route Table", "config", "префиксы → upstream")
+    Component(stranglerRouter, "Strangler Router", "Go", "/api/movies: canary monolith ↔ movies")
+    Component(featureFlags, "Feature Flags", "env", "GRADUAL_MIGRATION\nMOVIES_MIGRATION_PERCENT")
+    Component(reverseProxy, "Reverse Proxy", "httputil", "проксирование запросов")
+}
+
+Rel(user, httpServer, "HTTP", ":8000")
+Rel(httpServer, healthHandler, "GET /health", "In-process")
+Rel(httpServer, routeTable, "маршрут", "In-process")
+Rel(routeTable, stranglerRouter, "/api/movies", "In-process")
+Rel(stranglerRouter, featureFlags, "доля трафика", "In-process")
+Rel(stranglerRouter, reverseProxy, "выбор upstream", "In-process")
+Rel(routeTable, reverseProxy, "остальные пути", "In-process")
+
+Rel(reverseProxy, monolith, "legacy / canary", "HTTP", $tags="legacy")
+Rel(reverseProxy, moviesService, "movies-service", "HTTP")
+Rel(reverseProxy, eventsService, "/api/events", "HTTP")
+Rel(reverseProxy, usersService, "/api/users", "HTTP\nTo-Be")
+Rel(reverseProxy, paymentsService, "/api/payments", "HTTP\nTo-Be")
+Rel(reverseProxy, subscriptionsService, "/api/subscriptions", "HTTP\nTo-Be")
+
+Lay_D(user, httpServer)
+Lay_D(httpServer, routeTable)
+Lay_R(routeTable, stranglerRouter)
+Lay_D(stranglerRouter, featureFlags)
+Lay_D(stranglerRouter, reverseProxy)
+Lay_L(reverseProxy, monolith)
+Lay_R(reverseProxy, moviesService)
+
+note bottom of proxyService
+  **Сейчас в docker-compose:** monolith, movies, events.
+  **To-Be:** маршруты на все домены.
+  Kong не используется — только свой proxy.
+end note
+
+@enduml

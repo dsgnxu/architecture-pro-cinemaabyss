@@ -1,0 +1,92 @@
+@startuml
+title CinemaAbyss To-Be. ER: Legacy DB (переход, = init.sql)
+
+hide circle
+skinparam linetype ortho
+
+legend right
+  |= |
+  | Схема как As-Is |
+  | src/database/init.sql |
+  | До полной миграции monolith |
+endlegend
+
+entity "users" as users {
+    * id : serial <<PK>>
+    --
+    * username : varchar(100) <<unique>>
+    * email : varchar(255) <<unique>>
+    password_hash : varchar(255)
+    created_at : timestamptz (d)
+    updated_at : timestamptz (d)
+}
+
+entity "movies" as movies {
+    * id : serial <<PK>>
+    --
+    * title : varchar(255)
+    description : text
+    rating : decimal(3,1)
+    release_date : date
+    duration : integer
+    poster_url : varchar(255)
+    created_at : timestamptz (d)
+    updated_at : timestamptz (d)
+}
+
+entity "movie_genres" as movie_genres {
+    * movie_id : integer <<PK, FK>>
+    * genre : varchar(50) <<PK>>
+}
+
+entity "payments" as payments {
+    * id : serial <<PK>>
+    --
+    * user_id : integer <<FK>>
+    * amount : decimal(10,2)
+    timestamp : timestamptz (d)
+    status : varchar(50) (d)
+    payment_method : varchar(50)
+    transaction_id : varchar(255)
+}
+
+entity "subscriptions" as subscriptions {
+    * id : serial <<PK>>
+    --
+    * user_id : integer <<FK>>
+    * plan_type : varchar(50)
+    * start_date : timestamptz
+    * end_date : timestamptz
+    auto_renew : boolean (d)
+    created_at : timestamptz (d)
+    updated_at : timestamptz (d)
+}
+
+entity "views" as views <<без API>> {
+    * id : serial <<PK>>
+    --
+    * user_id : integer <<FK>>
+    * movie_id : integer <<FK>>
+    view_date : timestamptz (d)
+    duration : integer
+    completed : boolean (d)
+}
+
+entity "user_ratings" as user_ratings <<без API>> {
+    * user_id : integer <<PK, FK>>
+    * movie_id : integer <<PK, FK>>
+    --
+    rating : integer
+    review : text
+    created_at : timestamptz (d)
+}
+
+users ||--o{ payments
+users ||--o{ subscriptions
+users ||--o{ views
+users ||--o{ user_ratings
+movies ||--o{ movie_genres
+movies ||--o{ views
+movies ||--o{ user_ratings
+
+@enduml

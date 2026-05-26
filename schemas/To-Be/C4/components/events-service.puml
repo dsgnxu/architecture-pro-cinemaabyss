@@ -1,0 +1,37 @@
+@startuml
+!include <C4/C4_Component>
+title CinemaAbyss To-Be. L3 — Events Service (MVP Kafka)
+
+AddElementTag("event-bus", $bgColor="#FFF3E0", $fontColor="#000000", $borderColor="#EF6C00")
+
+Container_Ext(proxyService, "Proxy Service", "свой код", ":8000")
+ContainerQueue(kafka, "Kafka", "Apache Kafka", "user | payment | movie-events", $tags="event-bus")
+
+Container_Boundary(eventsService, "Events Service") {
+    Component(httpRouter, "HTTP Router", "REST", "/api/events/*")
+    Component(eventsHandler, "Events Handler", "REST", "POST /user | /payment | /movie")
+    Component(eventFactory, "Event Factory", "Go", "сборка payload")
+    Component(kafkaProducer, "Kafka Producer", "Go", "publish")
+    Component(kafkaConsumer, "Kafka Consumer", "Go", "consume → log (MVP)")
+}
+
+Rel(proxyService, httpRouter, "HTTP", "")
+Rel(httpRouter, eventsHandler, "", "In-process")
+Rel(eventsHandler, eventFactory, "", "In-process")
+Rel(eventFactory, kafkaProducer, "", "In-process")
+Rel(kafkaProducer, kafka, "publish", "Pub", $tags="event-bus")
+Rel(kafka, kafkaConsumer, "read back", "Sub", $tags="event-bus")
+
+Lay_D(proxyService, httpRouter)
+Lay_D(httpRouter, eventsHandler)
+Lay_R(eventsHandler, eventFactory)
+Lay_D(eventFactory, kafkaProducer)
+Lay_D(kafkaProducer, kafka)
+Lay_R(kafka, kafkaConsumer)
+
+note bottom of eventsHandler
+  Не участвует в доменной Saga.
+  Проверка гипотезы Kafka (задание 2).
+end note
+
+@enduml

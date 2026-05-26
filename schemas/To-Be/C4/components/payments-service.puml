@@ -1,0 +1,44 @@
+@startuml
+!include <C4/C4_Component>
+title CinemaAbyss To-Be. L3 — Payments Service
+
+AddElementTag("database", $bgColor="#E8F5E9", $fontColor="#000000", $borderColor="#2E7D32")
+AddElementTag("event-bus", $bgColor="#FFF3E0", $fontColor="#000000", $borderColor="#EF6C00")
+
+Container_Ext(proxyService, "Proxy Service", "свой код", ":8000")
+Container_Ext(paymentGateway, "Payment Gateway", "HTTPS", "внешний провайдер")
+ContainerDb(paymentsDb, "Payments DB", "PostgreSQL", "payments", $tags="database")
+ContainerQueue(kafka, "Kafka", "Apache Kafka", "subscription-events, payment-events", $tags="event-bus")
+
+Container_Boundary(paymentsService, "Payments Service") {
+    Component(httpRouter, "HTTP Router", "REST", "/api/payments")
+    Component(paymentHandler, "Payment Handler", "REST", "GET|POST; ?user_id= | ?id=")
+    Component(paymentRepository, "Payment Repository", "Go", "CRUD")
+    Component(paymentGatewayClient, "Gateway Client", "HTTPS", "charge / refund")
+    Component(sagaConsumer, "Saga Consumer", "Kafka", "subscription-created")
+    Component(eventPublisher, "Event Publisher", "Kafka", "payment-completed, payment-failed")
+}
+
+Rel(proxyService, httpRouter, "HTTP", "")
+Rel(httpRouter, paymentHandler, "", "In-process")
+Rel(paymentHandler, paymentRepository, "CRUD", "In-process")
+Rel(paymentHandler, paymentGatewayClient, "", "In-process")
+Rel(paymentGatewayClient, paymentGateway, "charge", "HTTPS")
+Rel(paymentRepository, paymentsDb, "SQL", "")
+
+Rel(kafka, sagaConsumer, "subscription-created", "Sub\nsubscription-events", $tags="event-bus")
+Rel(sagaConsumer, paymentRepository, "создать платёж", "In-process")
+Rel(sagaConsumer, paymentGatewayClient, "списание", "In-process")
+Rel(sagaConsumer, eventPublisher, "результат", "In-process")
+Rel(eventPublisher, kafka, "payment-completed\npayment-failed", "Pub\npayment-events", $tags="event-bus")
+
+Lay_D(proxyService, httpRouter)
+Lay_D(httpRouter, paymentHandler)
+Lay_R(paymentHandler, paymentGatewayClient)
+Lay_D(paymentHandler, paymentRepository)
+Lay_D(paymentRepository, paymentsDb)
+Lay_L(paymentHandler, sagaConsumer)
+Lay_R(sagaConsumer, eventPublisher)
+Lay_D(sagaConsumer, kafka)
+
+@enduml

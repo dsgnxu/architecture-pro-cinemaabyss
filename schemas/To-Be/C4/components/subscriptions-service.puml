@@ -1,0 +1,43 @@
+@startuml
+!include <C4/C4_Component>
+title CinemaAbyss To-Be. L3 — Subscriptions Service
+
+AddElementTag("database", $bgColor="#E8F5E9", $fontColor="#000000", $borderColor="#2E7D32")
+AddElementTag("event-bus", $bgColor="#FFF3E0", $fontColor="#000000", $borderColor="#EF6C00")
+
+Container_Ext(proxyService, "Proxy Service", "свой код", ":8000")
+ContainerDb(subscriptionsDb, "Subscriptions DB", "PostgreSQL", "plans, status", $tags="database")
+ContainerQueue(kafka, "Kafka", "Apache Kafka", "subscription-events, payment-events", $tags="event-bus")
+
+Container_Boundary(subscriptionsService, "Subscriptions Service") {
+    Component(httpRouter, "HTTP Router", "REST", "/api/subscriptions")
+    Component(subscriptionHandler, "Subscription Handler", "REST", "GET|POST; ?user_id= | ?id=")
+    Component(subscriptionRepository, "Subscription Repository", "Go", "CRUD")
+    Component(sagaLogic, "Saga Logic", "Domain", "pending → active | cancelled")
+    Component(eventPublisher, "Event Publisher", "Kafka", "subscription-*")
+    Component(paymentConsumer, "Payment Consumer", "Kafka", "payment-completed | payment-failed")
+}
+
+Rel(proxyService, httpRouter, "HTTP", "")
+Rel(httpRouter, subscriptionHandler, "", "In-process")
+Rel(subscriptionHandler, subscriptionRepository, "CRUD", "In-process")
+Rel(subscriptionHandler, sagaLogic, "оформление", "In-process")
+Rel(sagaLogic, eventPublisher, "старт saga", "In-process")
+Rel(eventPublisher, kafka, "subscription-created", "Pub\nsubscription-events", $tags="event-bus")
+Rel(kafka, paymentConsumer, "payment-*", "Sub\npayment-events", $tags="event-bus")
+Rel(paymentConsumer, sagaLogic, "activate / compensate", "In-process")
+Rel(sagaLogic, subscriptionRepository, "статус", "In-process")
+Rel(sagaLogic, eventPublisher, "итог saga", "In-process")
+Rel(eventPublisher, kafka, "subscription-activated\nsubscription-cancelled", "Pub\nsubscription-events", $tags="event-bus")
+Rel(subscriptionRepository, subscriptionsDb, "SQL", "")
+
+Lay_D(proxyService, httpRouter)
+Lay_D(httpRouter, subscriptionHandler)
+Lay_R(subscriptionHandler, sagaLogic)
+Lay_D(subscriptionHandler, subscriptionRepository)
+Lay_D(subscriptionRepository, subscriptionsDb)
+Lay_L(sagaLogic, paymentConsumer)
+Lay_D(sagaLogic, eventPublisher)
+Lay_D(eventPublisher, kafka)
+
+@enduml

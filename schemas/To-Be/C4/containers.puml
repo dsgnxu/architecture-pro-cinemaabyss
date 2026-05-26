@@ -1,0 +1,102 @@
+@startuml
+!include <C4/C4_Container>
+title CinemaAbyss To-Be. Диаграмма контейнеров (C4 L2)
+
+LAYOUT_TOP_DOWN()
+
+AddElementTag("database", $bgColor="#E8F5E9", $fontColor="#000000", $borderColor="#2E7D32")
+AddElementTag("event-bus", $bgColor="#FFF3E0", $fontColor="#000000", $borderColor="#EF6C00")
+AddElementTag("legacy", $bgColor="#ECEFF1", $fontColor="#000000", $borderColor="#607D8B")
+AddElementTag("gateway", $bgColor="#E3F2FD", $fontColor="#000000", $borderColor="#1565C0")
+
+Person(user, "Пользователь", "Клиент платформы Кинобездна")
+
+System_Boundary(cinemaAbyss, "CinemaAbyss") {
+
+    ' Свой сервис из задания 2: ./src/microservices/proxy (роль API Gateway)
+    Container(proxyService, "Proxy Service", "Go (свой код)", "src/microservices/proxy :8000\nStrangler Fig, canary movies\nGRADUAL_MIGRATION, MOVIES_MIGRATION_PERCENT", $tags="gateway")
+
+    Container(monolith, "Monolith (legacy)", "Go :8080", "Переходный контур", $tags="legacy")
+    ContainerDb(legacyDb, "Legacy DB", "PostgreSQL", "cinemaabyss", $tags="database")
+
+    Container(usersService, "Users Service", "Go", "Домен Identity", $tags="")
+    ContainerDb(usersDb, "Users DB", "PostgreSQL", "users", $tags="database")
+
+    Container(moviesService, "Movies Service", "Go :8081", "Домен Catalog\nCQRS — L3", $tags="")
+    ContainerDb(moviesDb, "Movies DB", "PostgreSQL", "каталог", $tags="database")
+
+    Container(subscriptionsService, "Subscriptions Service", "Go", "Домен Subscriptions", $tags="")
+    ContainerDb(subscriptionsDb, "Subscriptions DB", "PostgreSQL", "plans, status", $tags="database")
+
+    Container(paymentsService, "Payments Service", "Go", "Домен Billing", $tags="")
+    ContainerDb(paymentsDb, "Payments DB", "PostgreSQL", "payments", $tags="database")
+
+    ContainerQueue(kafka, "Kafka", "Apache Kafka", "user | movie | subscription | payment-events", $tags="event-bus")
+
+    Container(eventsService, "Events Service", "Go :8082", "MVP Kafka (задание 2)", $tags="")
+}
+
+System_Ext(paymentGateway, "Payment Gateway", "Внешний платёжный провайдер")
+
+Rel_D(user, proxyService, "REST", "HTTPS :8000")
+
+Rel_D(proxyService, monolith, "Canary / legacy", "HTTP")
+Rel_D(proxyService, usersService, "/api/users", "HTTP")
+Rel_D(proxyService, moviesService, "/api/movies", "HTTP")
+Rel_D(proxyService, subscriptionsService, "/api/subscriptions", "HTTP")
+Rel_D(proxyService, paymentsService, "/api/payments", "HTTP")
+Rel_D(proxyService, eventsService, "/api/events/*", "HTTP")
+
+Rel_D(usersService, usersDb, "CRUD", "SQL")
+Rel_D(moviesService, moviesDb, "CRUD / CQRS", "SQL")
+Rel_D(subscriptionsService, subscriptionsDb, "CRUD", "SQL")
+Rel_D(paymentsService, paymentsDb, "CRUD", "SQL")
+Rel_D(monolith, legacyDb, "SQL", "PostgreSQL")
+
+Rel_R(usersService, monolith, "ACL (миграция)", "HTTP")
+Rel_R(moviesService, monolith, "ACL (миграция)", "HTTP")
+
+Rel_D(usersService, kafka, "user-events", "Pub")
+Rel_D(moviesService, kafka, "movie-events", "Pub / Sub")
+Rel_D(subscriptionsService, kafka, "subscription-events", "Pub / Sub")
+Rel_D(paymentsService, kafka, "payment-events", "Pub / Sub")
+Rel_D(eventsService, kafka, "MVP", "Pub / Sub")
+
+Rel_D(paymentsService, paymentGateway, "Списание", "HTTPS")
+
+Lay_D(user, proxyService)
+Lay_D(proxyService, moviesService)
+Lay_L(moviesService, usersService)
+Lay_L(usersService, monolith)
+Lay_R(moviesService, subscriptionsService)
+Lay_R(subscriptionsService, paymentsService)
+Lay_R(paymentsService, eventsService)
+
+Lay_D(monolith, legacyDb)
+Lay_D(usersService, usersDb)
+Lay_D(moviesService, moviesDb)
+Lay_D(subscriptionsService, subscriptionsDb)
+Lay_D(paymentsService, paymentsDb)
+
+Lay_D(subscriptionsService, kafka)
+Lay_D(paymentsService, kafka)
+Lay_R(kafka, eventsService)
+
+Lay_D(paymentsService, paymentGateway)
+
+note right of proxyService
+  **Задание 2 — свой Proxy**
+  Реализация: ./src/microservices/proxy
+  Паттерн: Strangler Fig (не Kong)
+  movies: MOVIES_MIGRATION_PERCENT
+  L3: components/proxy-service.puml
+end note
+
+note bottom of kafka
+  **Choreography Saga**
+  Subscriptions ↔ Kafka ↔ Payments
+  **L3:** components/*.puml
+  **ER:** schemas/To-Be/ER/
+end note
+
+@enduml

@@ -59,6 +59,10 @@
 Необходимые тесты для проверки этого API вызываются при запуске npm run test:local из папки tests/postman 
 Приложите скриншот тестов и скриншот состояния топиков Kafka http://localhost:8090 
 
+#### Скриншот Postman-тестов (npm run test:local)
+
+![Тысты](docs/screenshots/postman-tests-local.png)
+
 
 ## Задание 3
 
@@ -271,8 +275,19 @@ cat .docker/config.json | base64
   Часть тестов с health-чек упадет, но создание событий отработает.
   Откройте логи event-service и сделайте скриншот обработки событий
 
+#### Скриншот Postman-тестов (npm run test:kubernetes)
+
+![Postman-тесты Kubernetes](docs/screenshots/postman-tests-kubernetes.png)
+
 #### Шаг 3
-Добавьте сюда скриншота вывода при вызове https://cinemaabyss.example.com/api/movies и  скриншот вывода event-service после вызова тестов.
+
+##### Скриншот вызова https://cinemaabyss.example.com/api/movies
+
+![Список фильмов через proxy](docs/screenshots/movies-api-kubernetes.png)
+
+##### Скриншот логов event-service после вызова тестов
+
+![Обработка событий в event-service](docs/screenshots/events-service-logs-kubernetes.png)
 
 
 ## Задание 4
@@ -414,6 +429,10 @@ You can see 21 for the upstream_rq_pending_overflow value which means 21 calls s
 ```
 
 Приложите скриншот работы circuit breaker'а
+
+#### Скриншот работы Circuit Breaker
+
+![Статистика Fortio и срабатывание Circuit Breaker](docs/screenshots/circuit-breaker-fortio-stats.png)
 
 Удаляем все
 ```bash

@@ -1,0 +1,96 @@
+@startuml
+
+title CinemaAbyss As-Is. ER: cinemaabyss (src/database/init.sql)
+
+hide circle
+skinparam linetype ortho
+
+legend right
+  |= Обозначение |= Смысл |
+  | * | NOT NULL в init.sql |
+  | (d) | DEFAULT в init.sql |
+  | Monolith | users, movies, movie_genres, payments, subscriptions |
+  | Movies Svc | movies, movie_genres |
+  | — | views, user_ratings: таблицы есть, API нет |
+endlegend
+
+entity "users" as users <<Monolith>> {
+    * id : serial <<PK>>
+    --
+    * username : varchar(100) <<unique>>
+    * email : varchar(255) <<unique>>
+    password_hash : varchar(255)
+    created_at : timestamptz (d)
+    updated_at : timestamptz (d)
+}
+
+entity "movies" as movies <<Monolith>> <<Movies>> {
+    * id : serial <<PK>>
+    --
+    * title : varchar(255)
+    description : text
+    rating : decimal(3,1)
+    release_date : date
+    duration : integer
+    poster_url : varchar(255)
+    created_at : timestamptz (d)
+    updated_at : timestamptz (d)
+}
+
+entity "movie_genres" as movie_genres <<Monolith>> <<Movies>> {
+    * movie_id : integer <<PK, FK>>
+    * genre : varchar(50) <<PK>>
+}
+
+entity "payments" as payments <<Monolith>> {
+    * id : serial <<PK>>
+    --
+    * user_id : integer <<FK>>
+    * amount : decimal(10,2)
+    timestamp : timestamptz (d)
+    status : varchar(50) (d)
+    payment_method : varchar(50)
+    transaction_id : varchar(255)
+}
+
+entity "subscriptions" as subscriptions <<Monolith>> {
+    * id : serial <<PK>>
+    --
+    * user_id : integer <<FK>>
+    * plan_type : varchar(50)
+    * start_date : timestamptz
+    * end_date : timestamptz
+    auto_renew : boolean (d)
+    created_at : timestamptz (d)
+    updated_at : timestamptz (d)
+}
+
+entity "views" as views <<Schema only>> {
+    * id : serial <<PK>>
+    --
+    * user_id : integer <<FK>>
+    * movie_id : integer <<FK>>
+    view_date : timestamptz (d)
+    duration : integer
+    completed : boolean (d)
+}
+
+entity "user_ratings" as user_ratings <<Schema only>> {
+    * user_id : integer <<PK, FK>>
+    * movie_id : integer <<PK, FK>>
+    --
+    rating : integer
+    review : text
+    created_at : timestamptz (d)
+}
+
+users ||--o{ payments
+users ||--o{ subscriptions
+users ||--o{ views
+users ||--o{ user_ratings
+
+movies ||--o{ movie_genres
+movies ||--o{ views
+movies ||--o{ user_ratings
+
+@enduml

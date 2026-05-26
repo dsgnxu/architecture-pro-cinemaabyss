@@ -1,0 +1,57 @@
+@startuml
+!include <C4/C4_Component>
+title CinemaAbyss To-Be. L3 — Movies Service (CQRS + ACL)
+
+AddElementTag("database", $bgColor="#E8F5E9", $fontColor="#000000", $borderColor="#2E7D32")
+AddElementTag("legacy", $bgColor="#ECEFF1", $fontColor="#000000", $borderColor="#607D8B")
+AddElementTag("event-bus", $bgColor="#FFF3E0", $fontColor="#000000", $borderColor="#EF6C00")
+
+Container_Ext(proxyService, "Proxy Service", "свой код", ":8000")
+Container_Ext(monolith, "Monolith (legacy)", "Go", ":8080 /api/movies")
+ContainerDb(moviesWriteDb, "Write Store", "PostgreSQL", "write-model", $tags="database")
+ContainerDb(moviesReadDb, "Read Store", "PostgreSQL / Redis", "read-model", $tags="database")
+ContainerQueue(kafka, "Kafka", "Apache Kafka", "movie-events", $tags="event-bus")
+
+Container_Boundary(moviesService, "Movies Service") {
+    Component(httpRouter, "HTTP Router", "REST", "/api/movies")
+    Component(commandHandler, "Command Handler", "REST", "POST|PUT|DELETE")
+    Component(queryHandler, "Query Handler", "REST", "GET; GET ?id=")
+    Component(writeRepository, "Write Repository", "Go", "транзакции")
+    Component(readRepository, "Read Repository", "Go", "проекции")
+    Component(legacyAcl, "Legacy ACL Adapter", "HTTP", "movies / movie_genres")
+    Component(eventPublisher, "Event Publisher", "Kafka", "MovieCreated, MovieUpdated")
+    Component(projectionConsumer, "Projection Consumer", "Kafka", "read-model sync")
+}
+
+Rel(proxyService, httpRouter, "HTTP", "")
+Rel(httpRouter, commandHandler, "write", "In-process")
+Rel(httpRouter, queryHandler, "read", "In-process")
+Rel(commandHandler, writeRepository, "", "In-process")
+Rel(commandHandler, legacyAcl, "миграция", "In-process")
+Rel(commandHandler, eventPublisher, "после записи", "In-process")
+Rel(legacyAcl, monolith, "sync", "HTTP", $tags="legacy")
+Rel(queryHandler, readRepository, "", "In-process")
+Rel(writeRepository, moviesWriteDb, "SQL", "")
+Rel(readRepository, moviesReadDb, "SQL / cache", "")
+Rel(eventPublisher, kafka, "publish", "Pub", $tags="event-bus")
+Rel(kafka, projectionConsumer, "consume", "Sub", $tags="event-bus")
+Rel(projectionConsumer, readRepository, "upsert", "In-process")
+
+Lay_D(proxyService, httpRouter)
+Lay_L(httpRouter, commandHandler)
+Lay_R(httpRouter, queryHandler)
+Lay_D(commandHandler, writeRepository)
+Lay_D(queryHandler, readRepository)
+Lay_R(commandHandler, legacyAcl)
+Lay_D(writeRepository, moviesWriteDb)
+Lay_D(readRepository, moviesReadDb)
+Lay_D(commandHandler, eventPublisher)
+Lay_D(eventPublisher, kafka)
+Lay_U(kafka, projectionConsumer)
+
+note bottom of moviesWriteDb
+  L2: один контейнер Movies DB;
+  L3: write/read store (CQRS)
+end note
+
+@enduml
